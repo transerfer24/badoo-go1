@@ -87,7 +87,7 @@ var Funcs = map[string]any{
 	"premium":   PremiumAt,
 	"avatar":    AvatarOf,
 	"gallery":   GalleryOf,
-	"dist":      DistLabelKm,
+	"dist":      DistLabelPeople, // до людей - только округлённое (geo.go)
 	"gender":    func(g string) string { return GenderLabels[g] },
 	"intent":    func(k string) string { return IntentLabels[k] },
 	"interests": SplitList,
@@ -136,7 +136,7 @@ func GalleryOf(list any, id any) []string {
 	return out
 }
 
-// DistLabelKm — «меньше 1 км», «3.4 км», «25 км».
+// DistLabelKm — «меньше 1 км», «3.4 км», «25 км». Для мест (события); до людей - DistLabelPeople.
 func DistLabelKm(km any) string {
 	d := db.Row{"v": km}.Float("v")
 	switch {

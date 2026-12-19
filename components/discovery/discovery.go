@@ -74,19 +74,26 @@ func Encounters(me *users.User) db.Rows {
 		LIMIT 12`, p).MustAll()
 }
 
-// Nearby — «Рядом»: по расстоянию, до 90 анкет.
+// Nearby — «Рядом»: до 90 анкет по расстоянию. Сортировка — по тому же шагу, что в подписи (users.DistBucketKm),
+// внутри шага порядок перемешан своим для каждого смотрящего: иначе порядок выдавал бы точное расстояние.
 func Nearby(me *users.User, f Filter) db.Rows {
 	w, p := where(me, f)
-	return app.Db.CreateCommand(`SELECT * FROM (`+candidates+w+`) t WHERE t.dist_km <= :maxkm ORDER BY t.dist_km LIMIT 90`, p).MustAll()
+	return app.Db.CreateCommand(`SELECT * FROM (`+candidates+w+`) t WHERE t.dist_km <= :maxkm
+		ORDER BY CASE WHEN t.dist_km < 1 THEN 0 ELSE ROUND(t.dist_km) END, (t.id * 7919 + :me) % 1009
+		LIMIT 90`, p).MustAll()
 }
 
 // Profile — чужая (или своя) анкета со всем, что нужно экрану: фото, расстояние, лайкнул ли меня, мой голос, id пары.
-// nil — нет, не заполнена или блокировка.
+// nil — нет, не заполнена или блокировка. Невидимку по прямой ссылке видно только тем, кого она лайкнула, и паре —
+// как и в списках (where): иначе её место и «в сети» узнавали бы по id.
 func Profile(me *users.User, id int64) db.Row {
 	p := users.P(me)
 	p[":id"] = id
 	return app.Db.CreateCommand(`SELECT `+users.Cols+`, `+users.Photo+`, `+users.Photos+`, `+users.Dist+`, `+users.LikedMe+`, `+users.MyVote+`, `+users.MatchId+`
-		FROM {{users}} u WHERE u.id = :id AND u.onboarded = 1`+users.NotBlocked, p).MustRow()
+		FROM {{users}} u WHERE u.id = :id AND u.onboarded = 1
+		AND (u.invisible = 0 OR u.id = :me
+			OR EXISTS (SELECT 1 FROM {{votes}} iv WHERE iv.voter_id = u.id AND iv.target_id = :me AND iv.liked = 1)
+			OR EXISTS (SELECT 1 FROM {{matches}} ix WHERE (ix.user_a = :me AND ix.user_b = u.id) OR (ix.user_a = u.id AND ix.user_b = :me)))`+users.NotBlocked, p).MustRow()
 }
 
 // Likers — кто лайкнул меня без ответа; Matches — взаимные. Свежие сверху.

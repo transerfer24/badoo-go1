@@ -24,29 +24,31 @@ import (
 // Чужие анкеты в списках и на экранах — не структуры, а строки выборок (sql.go: users.Cols + photo + dist_km),
 // как queryAll() в WealthBook; поля для них считают функции шаблонов users.Funcs.
 type User struct {
-	Id           int64     `db:"id"`
-	Email        string    `db:"email"`
-	Name         string    `db:"name"`
-	Birthdate    string    `db:"birthdate"` // YYYY-MM-DD
-	Gender       string    `db:"gender"`
-	Seeking      string    `db:"seeking"`
-	Bio          string    `db:"bio"`
-	City         string    `db:"city"`
-	Lat          float64   `db:"lat"`
-	Lng          float64   `db:"lng"`
-	Height       int       `db:"height"`
-	Intent       string    `db:"intent"`
-	Interests    string    `db:"interests"`
-	Languages    string    `db:"languages"` // «uk:fluent,en:speak» — ParseLangs
-	Verified     int       `db:"verified"`
-	PremiumUntil time.Time `db:"premium_until"`
-	Invisible    bool      `db:"invisible"`
-	AgeMin       int       `db:"age_min"`
-	AgeMax       int       `db:"age_max"`
-	MaxKm        int       `db:"max_km"`
-	VerifiedOnly bool      `db:"verified_only"`
-	Onboarded    bool      `db:"onboarded"`
-	LastSeen     time.Time `db:"last_seen"`
+	Id            int64     `db:"id"`
+	Email         string    `db:"email"`
+	Name          string    `db:"name"`
+	Birthdate     string    `db:"birthdate"` // YYYY-MM-DD
+	Gender        string    `db:"gender"`
+	Seeking       string    `db:"seeking"`
+	Bio           string    `db:"bio"`
+	City          string    `db:"city"`
+	Lat           float64   `db:"lat"`
+	Lng           float64   `db:"lng"`
+	Height        int       `db:"height"`
+	Intent        string    `db:"intent"`
+	Interests     string    `db:"interests"`
+	Languages     string    `db:"languages"` // «uk:fluent,en:speak» — ParseLangs
+	Verified      int       `db:"verified"`
+	PremiumUntil  time.Time `db:"premium_until"`
+	Invisible     bool      `db:"invisible"`
+	AgeMin        int       `db:"age_min"`
+	AgeMax        int       `db:"age_max"`
+	MaxKm         int       `db:"max_km"`
+	VerifiedOnly  bool      `db:"verified_only"`
+	Onboarded     bool      `db:"onboarded"`
+	LastSeen      time.Time `db:"last_seen"`
+	GeoMoves      int       `db:"geo_moves"`       // смен квадрата за окно (geo.go, TakeGeoMove)
+	GeoMovesSince time.Time `db:"geo_moves_since"` // начало окна
 
 	Photos []string `db:"-"` // URL-ы (главное — первым)
 }
@@ -283,6 +285,16 @@ func ParseProfileForm(c *web.Context, full bool) (db.H, string) {
 	if err1 == nil && err2 == nil && HaversineKm(plat, plng, ct.Lat, ct.Lng) < 60 {
 		lat, lng = plat, plng
 	}
+	// В базу — только квадрат сетки, и менять его можно не чаще GeoMovesMax раз в сутки (geo.go).
+	lat, lng = SnapCell(lat, lng)
+	me := Current(c)
+	geoSet, ok := TakeGeoMove(me, lat, lng, time.Now())
+	if !ok {
+		if city != me.City {
+			return nil, fmt.Sprintf("Город можно менять не чаще %d раз в сутки - попробуйте завтра.", GeoMovesMax)
+		}
+		lat, lng = me.Lat, me.Lng // тот же город, телефон в другом месте: оставляем прежний квадрат молча
+	}
 	if len([]rune(bio)) > 500 {
 		return nil, "О себе — не больше 500 символов."
 	}
@@ -290,6 +302,9 @@ func ParseProfileForm(c *web.Context, full bool) (db.H, string) {
 		intent = ""
 	}
 	set := db.H{"name": name, "birthdate": birthdate, "gender": gender, "seeking": seeking, "city": city, "lat": lat, "lng": lng, "bio": bio, "intent": intent}
+	for k, v := range geoSet {
+		set[k] = v
+	}
 	if !full {
 		if h := c.PostInt("height"); h >= 120 && h <= 230 {
 			set["height"] = h

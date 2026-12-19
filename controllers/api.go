@@ -1,8 +1,6 @@
 package controllers
 
 import (
-	"math"
-
 	"strings"
 	"time"
 	"whales.team/go1/db"
@@ -133,7 +131,7 @@ func toDTO(r db.Row) UserDTO {
 	}
 	return UserDTO{
 		Id: r.Int64("id"), Name: r.Str("name"), Age: users.AgeOf(r.Str("birthdate")), Gender: r.Str("gender"), City: r.Str("city"),
-		DistKm: math.Round(r.Float("dist_km")*10) / 10, Dist: users.DistLabelKm(r.Float("dist_km")),
+		DistKm: users.DistBucketKm(r.Float("dist_km")), Dist: users.DistLabelPeople(r.Float("dist_km")),
 		Verified: r.Int("verified") == 2, Online: users.OnlineAt(r["last_seen"]), LastSeen: ls, Photos: ph,
 		Bio: r.Str("bio"), Intent: r.Str("intent"), IntentLabel: users.IntentLabels[r.Str("intent")],
 		Interests: users.SplitList(r.Str("interests")), Languages: users.ParseLangs(r.Str("languages")), Height: r.Int("height"), Color: users.ColorIndex(r.Int64("id")),
