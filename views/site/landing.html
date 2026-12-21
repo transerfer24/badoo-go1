@@ -1,83 +1,260 @@
-{{- /* Главная до входа в дизайне dating2 (index.php макета). Структура макета, тексты — только про то, что продукт
-   правда делает. В коллаже — иллюстрации макета, не анкеты: реальных людей на открытой странице не показываем. */ -}}
+{{- /* Главная до входа, вторая версия (index.php макета WowMoneyDesign/designes/dating2, стили - блок .lp в site.css,
+   поведение - landing.js). Первый экран живой: колода сама «свайпается», на «нравится» вылетают сердца и «Это взаимно!».
+   Ниже блоки вылетают при прокрутке на CSS (animation-timeline), без скриптов; где браузер не умеет - просто стоят.
+   Тексты - только то, что продукт правда делает: переписка после взаимности и только с проверенным фото
+   (api_social: 403 verify), фильтры не расширяем, «только проверенные» в фильтрах, Premium отменяется кнопкой.
+   Фото - иллюстрации макета (сгенерированы, реальных людей нет), не анкеты Amura: подписи про продукт, а не «имя, возраст».
+   Цифры - из базы (.count, .verified, .cities). */ -}}
 {{.View.SetTitle "Знакомства рядом"}}
-<div class="landing">
+<div class="lp">
 
-    <section class="hero">
-        <div>
-            <p class="eyebrow">Знакомства в Испании на русском</p>
-            <h1>Настоящие люди рядом.<br><em>Проверенные по селфи.</em></h1>
-            <p class="lead">
-                Смотрите анкеты по одной или всех, кто рядом. Фильтры работают ровно так, как вы их выставили, —
-                мы не подсовываем «похожих». Переписка открывается, когда симпатия взаимна.
+    <section class="lp-hero">
+        <div class="lp-aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+
+        <div class="lp-hero-text">
+            <p class="lp-pill"><span class="lp-dot"></span>Знакомства в Испании на русском</p>
+            <h1>
+                <span class="lp-w lp-d0">Люди</span>
+                <span class="lp-w lp-d1">рядом.</span><br>
+                <span class="lp-w lp-grad lp-d2">Настоящие.</span>
+            </h1>
+            <p class="lp-lead lp-up lp-d3">
+                Написать вам может только тот, кто подтвердил фото селфи с жестом и кого вы тоже отметили.
+                А фильтры работают ровно так, как вы их выставили.
             </p>
-            <div class="landing-cta">
-                <a class="btn btn-primary btn-lg" href="/login">Создать профиль</a>
-                <a class="btn btn-ghost btn-lg" href="/login">У меня уже есть профиль</a>
+            <div class="lp-cta lp-up lp-d4">
+                <a class="btn btn-primary btn-lg lp-shine" href="/login">Создать профиль{{icon "arrow-right" 18}}</a>
+                <a class="btn btn-ghost btn-lg" href="/login">Войти</a>
             </div>
-            <p class="landing-note">Бесплатно и только для тех, кому 18+. Анкету можно скрыть или удалить в настройках.</p>
+            <ul class="lp-ticks lp-up lp-d5">
+                <li>{{icon "check" 16}}Бесплатно</li>
+                <li>{{icon "check" 16}}Только 18+</li>
+                <li>{{icon "check" 16}}На русском</li>
+            </ul>
         </div>
 
-        <div class="hero-art" aria-hidden="true">
-            {{- /* Фото — иллюстрации из макета dating2 (сгенерированы, реальных людей на них нет), не анкеты Amura:
-               поэтому подписи про продукт, а не «имя, возраст». */}}
-            <figure class="hero-card hero-c1 hero-photo">
-                <picture><source srcset="/static/img/landing/anya-1.webp" type="image/webp"><img src="/static/img/landing/anya-1.jpg" alt="" loading="eager"></picture>
-                <span class="hero-ic">{{icon "shield" 22}}</span>
-                <figcaption><b>Фото проверено</b><i>селфи с жестом по образцу</i></figcaption>
-            </figure>
-            <figure class="hero-card hero-c2 hero-photo">
-                <picture><source srcset="/static/img/landing/marat-1.webp" type="image/webp"><img src="/static/img/landing/marat-1.jpg" alt="" loading="eager"></picture>
-                <span class="hero-ic hero-ic-warm">{{icon "heart-filled" 20}}</span>
-                <figcaption><b>Это взаимно!</b><i>теперь можно написать</i></figcaption>
-            </figure>
-            <figure class="hero-card hero-c3 hero-photo">
-                <picture><source srcset="/static/img/landing/vera-1.webp" type="image/webp"><img src="/static/img/landing/vera-1.jpg" alt="" loading="eager"></picture>
-                <span class="hero-ic">{{icon "map-pin" 20}}</span>
-                <figcaption><b>1,2 км от вас</b><i>все, кто близко</i></figcaption>
-            </figure>
+        <div class="lp-stage" aria-hidden="true">
+            <div class="lp-orbit"></div>
+            <div class="lp-tilt">
+                <div class="lp-deck">
+                    <figure class="lp-card lp-c0 lp-go-yes">
+                        <picture><source srcset="/static/img/landing/anya-1.webp" type="image/webp"><img src="/static/img/landing/anya-1.jpg" alt=""></picture>
+                        <span class="lp-badge">{{icon "shield" 15}}Фото проверено</span>
+                        <span class="lp-stamp lp-stamp-yes">нравится</span>
+                    </figure>
+                    <figure class="lp-card lp-c1 lp-go-no">
+                        <picture><source srcset="/static/img/landing/timur-1.webp" type="image/webp"><img src="/static/img/landing/timur-1.jpg" alt=""></picture>
+                        <span class="lp-badge">{{icon "shield" 15}}Фото проверено</span>
+                        <span class="lp-stamp lp-stamp-no">не сейчас</span>
+                    </figure>
+                    <figure class="lp-card lp-c2 lp-go-yes">
+                        <picture><source srcset="/static/img/landing/vera-1.webp" type="image/webp"><img src="/static/img/landing/vera-1.jpg" alt=""></picture>
+                        <span class="lp-badge">{{icon "shield" 15}}Фото проверено</span>
+                        <span class="lp-stamp lp-stamp-yes">нравится</span>
+                    </figure>
+                    <figure class="lp-card lp-c3 lp-go-no">
+                        <picture><source srcset="/static/img/landing/marat-1.webp" type="image/webp"><img src="/static/img/landing/marat-1.jpg" alt=""></picture>
+                        <span class="lp-badge">{{icon "shield" 15}}Фото проверено</span>
+                        <span class="lp-stamp lp-stamp-no">не сейчас</span>
+                    </figure>
+                </div>
+                <div class="lp-actions">
+                    <span class="lp-act lp-act-no">{{icon "x" 24}}</span>
+                    <span class="lp-act lp-act-yes">{{icon "heart-filled" 26}}</span>
+                </div>
+                <div class="lp-burst">{{range seq 10}}<i>{{icon "heart-filled" 18}}</i>{{end}}</div>
+            </div>
+            <div class="lp-float lp-float-match">
+                <span class="lp-float-ic">{{icon "heart-filled" 18}}</span>
+                <span><b>Это взаимно!</b><i>теперь можно написать</i></span>
+            </div>
+            <div class="lp-float lp-float-near">
+                <span class="lp-float-ic">{{icon "map-pin" 18}}</span>
+                <span><b>Рядом с вами</b><i>радиус выбираете сами</i></span>
+            </div>
+            <div class="lp-float lp-float-ok">
+                <span class="lp-float-ic">{{icon "shield" 18}}</span>
+                <span><b>Селфи с жестом</b><i>галочка у имени</i></span>
+            </div>
+            <span class="lp-spark lp-spark-1"></span><span class="lp-spark lp-spark-2"></span><span class="lp-spark lp-spark-3"></span>
         </div>
     </section>
 
+    <div class="lp-ribbon" aria-hidden="true">
+        <div class="lp-ribbon-track">
+            {{- range seq 2}}
+            <span>{{icon "shield" 20}}Селфи с жестом</span>
+            <span>{{icon "heart-filled" 20}}Только взаимно</span>
+            <span>{{icon "map-pin" 20}}Люди рядом</span>
+            <span>{{icon "sliders" 20}}Честные фильтры</span>
+            <span>{{icon "ban" 20}}Блок в одно нажатие</span>
+            <span>{{icon "message" 20}}Переписка бесплатно</span>
+            {{- end}}
+        </div>
+    </div>
+
     {{- if .count}}
-    <section class="stats" aria-label="Amura в цифрах">
-        <div class="stat"><b>{{num .count}}</b><span>{{plural .count "анкета" "анкеты" "анкет"}} в Amura</span></div>
+    <section class="lp-stats" aria-label="Amura в цифрах">
+        <div class="lp-rv"><b data-n="{{.count}}">{{num .count}}</b><span>{{plural .count "анкета" "анкеты" "анкет"}} в Amura</span></div>
         {{- if .verified}}
-        <div class="stat"><b>{{num .verified}}</b><span>прошли проверку селфи</span></div>
+        <div class="lp-rv"><b data-n="{{.verified}}">{{num .verified}}</b><span>прошли проверку селфи</span></div>
         {{- end}}
-        <div class="stat"><b>{{.cities}}</b><span>{{plural .cities "город" "города" "городов"}} Испании</span></div>
+        <div class="lp-rv"><b data-n="{{.cities}}">{{.cities}}</b><span>{{plural .cities "город" "города" "городов"}} Испании</span></div>
     </section>
     {{- end}}
 
-    <section id="how">
-        <div class="steps">
-            <article class="step">
-                <div class="step-n">1</div>
-                <b>Анкета за минуту</b>
-                <p>Имя, возраст, город и пара фотографий. Остальное можно дописать потом.</p>
+    <section class="lp-sec" id="how">
+        <header class="lp-head lp-rv">
+            <p class="eyebrow">Как это работает</p>
+            <h2>Два способа <span class="lp-grad">знакомиться</span></h2>
+        </header>
+        <div class="lp-ways">
+            <article class="lp-way lp-rv lp-rv-l">
+                <div class="lp-way-art lp-art-deck" aria-hidden="true">
+                    <picture><source srcset="/static/img/landing/sonya-1.webp" type="image/webp"><img class="lp-swipe" src="/static/img/landing/sonya-1.jpg" alt="" loading="lazy"></picture>
+                    <span class="lp-stamp-mini">нравится</span>
+                    <span class="lp-mini lp-mini-no">{{icon "x" 18}}</span>
+                    <span class="lp-mini lp-mini-yes">{{icon "heart-filled" 18}}</span>
+                </div>
+                <div class="lp-way-text">
+                    <span class="lp-tag">{{icon "compass" 16}}Встречи</span>
+                    <h3>Анкеты по одной</h3>
+                    <p>Смотрите человека целиком: фото, о себе, интересы. «Нравится» или «не сейчас» - и следующая анкета.</p>
+                </div>
             </article>
-            <article class="step">
-                <div class="step-n">2</div>
-                <b>Селфи с жестом</b>
-                <p>Повторяете жест с картинки — и рядом с именем появляется галочка: на фото действительно вы.</p>
+            <article class="lp-way lp-rv lp-rv-r">
+                <div class="lp-way-art lp-art-grid" aria-hidden="true">
+                    <picture><source srcset="/static/img/landing/lena-1.webp" type="image/webp"><img src="/static/img/landing/lena-1.jpg" alt="" loading="lazy"></picture>
+                    <picture><source srcset="/static/img/landing/timur-1.webp" type="image/webp"><img src="/static/img/landing/timur-1.jpg" alt="" loading="lazy"></picture>
+                    <picture><source srcset="/static/img/landing/nika-1.webp" type="image/webp"><img src="/static/img/landing/nika-1.jpg" alt="" loading="lazy"></picture>
+                    <picture><source srcset="/static/img/landing/vlad-1.webp" type="image/webp"><img src="/static/img/landing/vlad-1.jpg" alt="" loading="lazy"></picture>
+                    <picture><source srcset="/static/img/landing/sonya-1.webp" type="image/webp"><img src="/static/img/landing/sonya-1.jpg" alt="" loading="lazy"></picture>
+                    <picture><source srcset="/static/img/landing/marat-1.webp" type="image/webp"><img src="/static/img/landing/marat-1.jpg" alt="" loading="lazy"></picture>
+                    <span class="lp-radar"></span>
+                </div>
+                <div class="lp-way-text">
+                    <span class="lp-tag">{{icon "map-pin" 16}}Рядом</span>
+                    <h3>Все, кто поблизости</h3>
+                    <p>Сетка анкет вокруг вас. Радиус ставите сами, и дальше него мы никого не показываем.</p>
+                </div>
             </article>
-            <article class="step">
-                <div class="step-n">3</div>
-                <b>Взаимная симпатия</b>
-                <p>Отмечайте анкеты в подборке или смотрите, кто рядом. Совпало — открывается переписка.</p>
+        </div>
+
+        <ol class="lp-steps">
+            <li class="lp-rv"><span class="lp-step-n">01</span><b>Анкета за минуту</b><p>Имя, возраст, город и пара фото. Остальное допишете потом.</p></li>
+            <li class="lp-rv"><span class="lp-step-n">02</span><b>Селфи с жестом</b><p>Повторяете жест с картинки, и у имени появляется галочка.</p></li>
+            <li class="lp-rv"><span class="lp-step-n">03</span><b>Взаимная симпатия</b><p>Отметили друг друга - открывается переписка.</p></li>
+        </ol>
+    </section>
+
+    <section class="lp-verify lp-rv lp-rv-zoom">
+        <div class="lp-verify-art" aria-hidden="true">
+            <div class="lp-gesture">{{icon "hand" 56}}<i>жест по образцу</i></div>
+            <span class="lp-arrow">{{icon "arrow-right" 22}}</span>
+            <div class="lp-selfie">
+                <picture><source srcset="/static/img/landing/anya-1.webp" type="image/webp"><img src="/static/img/landing/anya-1.jpg" alt="" loading="lazy"></picture>
+                <span class="lp-scan"></span>
+                <span class="lp-ok">{{icon "check" 18}}</span>
+            </div>
+        </div>
+        <div class="lp-verify-text">
+            <p class="eyebrow">Проверка селфи</p>
+            <h2>Галочка значит подлинность, а не красоту</h2>
+            <p>Мы показываем жест, человек повторяет его на селфи, модерация сверяет лицо с фото анкеты.
+               Совпало - у имени появляется галочка, и можно писать. Селфи видит только модерация,
+               в анкету оно не попадает.</p>
+        </div>
+    </section>
+
+    <section class="lp-sec" id="safe">
+        <header class="lp-head lp-rv">
+            <p class="eyebrow">Безопасность</p>
+            <h2>Что мы обещаем <span class="lp-grad">и чего не делаем</span></h2>
+        </header>
+        <div class="lp-bento">
+            <article class="lp-tile lp-tile-wide lp-rv lp-rv-l">
+                <span class="lp-tile-ic">{{icon "lock" 22}}</span>
+                <h3>Пишут только после взаимности</h3>
+                <p>Сообщение может прийти лишь от того, кого вы тоже отметили и кто подтвердил фото. Никаких писем от незнакомцев.</p>
+            </article>
+            <article class="lp-tile lp-rv">
+                <span class="lp-tile-ic">{{icon "ban" 22}}</span>
+                <h3>Блокировка в одно нажатие</h3>
+                <p>Скрыть анкету для себя и пожаловаться. Модерация разберётся.</p>
+            </article>
+            <article class="lp-tile lp-rv lp-rv-r">
+                <span class="lp-tile-ic">{{icon "sliders" 22}}</span>
+                <h3>Фильтры не расширяем сами</h3>
+                <p>Возраст и расстояние ваши. Закончились анкеты - так и скажем.</p>
+            </article>
+            <article class="lp-tile lp-rv">
+                <span class="lp-tile-ic">{{icon "shield" 22}}</span>
+                <h3>Можно только проверенных</h3>
+                <p>Один переключатель в фильтрах, и в подборке остаются анкеты с галочкой.</p>
+            </article>
+            <article class="lp-tile lp-rv lp-rv-r">
+                <span class="lp-tile-ic lp-tile-ic-gold">{{icon "crown" 22}}</span>
+                <h3>Premium отменяется кнопкой</h3>
+                <p>Без писем в поддержку и скрытых продлений.</p>
             </article>
         </div>
     </section>
 
-    <section class="promise" id="safe">
-        <h2>Что мы обещаем — и чего не делаем</h2>
-        <ul>
-            <li>{{icon "shield" 20}}<span><b>Фотографии проверяем</b>Галочка значит, что человек прислал селфи с жестом по образцу. Не красота — подлинность.</span></li>
-            <li>{{icon "lock" 20}}<span><b>Пишут только после взаимности</b>Сообщение может прийти лишь от того, кого вы тоже отметили.</span></li>
-            <li>{{icon "ban" 20}}<span><b>Блокировка в одно нажатие</b>Любую анкету можно скрыть для себя и пожаловаться на неё — модерация разберётся.</span></li>
-            <li>{{icon "sliders" 20}}<span><b>Фильтры не расширяем сами</b>Возраст и расстояние — ваши. Закончились анкеты — так и скажем.</span></li>
-            <li>{{icon "crown" 20}}<span><b>Premium отменяется кнопкой</b>Без писем в поддержку и скрытых продлений.</span></li>
-        </ul>
+    <section class="lp-free">
+        <div class="lp-rv lp-rv-l">
+            <p class="eyebrow">Что бесплатно</p>
+            <h2>Всё, чтобы познакомиться</h2>
+            <ul class="lp-free-list">
+                <li>{{icon "check" 18}}Анкеты во «Встречах» и «Рядом»</li>
+                <li>{{icon "check" 18}}Переписка после взаимности</li>
+                <li>{{icon "check" 18}}Фильтры по возрасту и расстоянию</li>
+                <li>{{icon "check" 18}}Проверка селфи</li>
+            </ul>
+        </div>
+        <div class="lp-premium lp-rv lp-rv-r">
+            <span class="lp-premium-t">{{icon "crown" 18}}Amura Premium</span>
+            <p>По желанию. Не добавляет симпатий и не поднимает в подборках, а убирает то, что мешает:</p>
+            <ul>
+                <li>{{icon "heart" 18}}Видно всех, кто вас отметил</li>
+                <li>{{icon "refresh" 18}}Вернуть пропущенную анкету</li>
+                <li>{{icon "eye-off" 18}}Невидимка: вас нет в «Гостях»</li>
+            </ul>
+        </div>
+    </section>
+
+    <section class="lp-sec lp-faq">
+        <header class="lp-head lp-rv">
+            <p class="eyebrow">Вопросы</p>
+            <h2>Коротко о главном</h2>
+        </header>
+        <div class="lp-faq-list">
+            <details class="lp-rv">
+                <summary>Это правда бесплатно?{{icon "chevron-down" 20}}</summary>
+                <p>Да. Анкета, знакомства, переписка, фильтры и проверка селфи бесплатны всегда. Premium - по желанию.</p>
+            </details>
+            <details class="lp-rv">
+                <summary>Кто может мне написать?{{icon "chevron-down" 20}}</summary>
+                <p>Только тот, с кем симпатия взаимна и кто подтвердил фото селфи. Чтобы написать самому, тоже нужна проверка.</p>
+            </details>
+            <details class="lp-rv">
+                <summary>Кто видит моё селфи для проверки?{{icon "chevron-down" 20}}</summary>
+                <p>Только модерация. В анкету оно не попадает и удаляется вместе с аккаунтом.</p>
+            </details>
+            <details class="lp-rv">
+                <summary>Можно удалить анкету?{{icon "chevron-down" 20}}</summary>
+                <p>Да, в настройках, в любой момент. Удаление окончательное: анкета, фото и переписка пропадут.</p>
+            </details>
+        </div>
+    </section>
+
+    <section class="lp-final lp-rv lp-rv-zoom">
+        <div class="lp-aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+        <span class="lp-giant" aria-hidden="true">Amura Amura Amura Amura</span>
+        <h2>Анкета за минуту.<br><span class="lp-grad">Знакомства - когда удобно.</span></h2>
+        <div class="lp-cta">
+            <a class="btn btn-primary btn-lg lp-shine" href="/login">Создать профиль{{icon "arrow-right" 18}}</a>
+            <a class="btn btn-ghost btn-lg" href="/login">У меня уже есть профиль</a>
+        </div>
     </section>
 
     <footer class="landing-foot">
@@ -90,3 +267,4 @@
         </nav>
     </footer>
 </div>
+<script src="{{asset "/static/landing.js"}}" defer></script>
