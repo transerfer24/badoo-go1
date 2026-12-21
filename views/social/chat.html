@@ -23,7 +23,7 @@
                 <img src="{{avatar $peer.photo $peer.id}}" alt=""></a>
             <div class="chat-head-main">
                 <h1 class="chat-head-t">{{$peer.name}}, {{age $peer.birthdate}}{{if verified $peer.verified}}{{template "badge-verified"}}{{end}}</h1>
-                <div class="chat-head-s">{{if online $peer.last_seen}}в сети{{else}}был(а) {{ago $peer.last_seen}}{{end}}</div>
+                <div class="chat-head-s">{{if online $peer.last_seen}}в сети{{else}}{{was $peer.gender}} {{ago $peer.last_seen}}{{end}}</div>
             </div>
             <a class="btn btn-quiet btn-sm" href="/u/{{$peer.id}}">Анкета</a>
             <button class="btn btn-icon" type="button" data-open="chat-menu" aria-label="Пожаловаться или заблокировать">{{icon "dots" 18}}</button>

@@ -509,10 +509,15 @@
       return b;
     }
     JSON.parse($("#chat-data")?.textContent || "[]").forEach((m) => add(m));
+    // строка этой переписки в списке слева: последнее сообщение, как при следующем открытии страницы
+    const preview = (body, mine) => {
+      const s = $(".chat-list .list-row.on .list-s");
+      if (s) s.textContent = (mine ? "Вы: " : "") + body;
+    };
 
     handlers.message.push((d) => {
       if (d.matchId !== mid) return false;
-      if (d.msg.id > lastId) add({ ...d.msg, mine: false });
+      if (d.msg.id > lastId) { add({ ...d.msg, mine: false }); preview(d.msg.body, false); }
       api(`/api/chat/${mid}/read`, {}).catch(() => {});
       return true;
     });
@@ -545,6 +550,7 @@
         try {
           const m = await api(`/api/chat/${mid}/send`, { body });
           el.classList.remove("pending");
+          preview(body, true);
           el.dataset.id = m.id; lastId = Math.max(lastId, m.id);
         } catch (err) {
           el.remove();

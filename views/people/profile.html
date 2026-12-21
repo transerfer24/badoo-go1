@@ -24,7 +24,7 @@
         <div class="profile-id">
             <h1 class="profile-name">{{$u.name}}<span class="age">{{age $u.birthdate}}</span>{{if verified $u.verified}}{{template "badge-verified"}}{{end}}</h1>
             <p class="profile-where">{{icon "map-pin" 15}} {{$u.city}}{{if not .is_me}}, {{dist $u.dist_km}}{{end}}
-                {{- if online $u.last_seen}} · <i class="dot-online"></i> в сети{{else}} · был(а) {{ago $u.last_seen}}{{end}}</p>
+                {{- if online $u.last_seen}} · <i class="dot-online"></i> в сети{{else}} · {{was $u.gender}} {{ago $u.last_seen}}{{end}}</p>
             {{- if .liked_me}}<p class="pill pill-accent">{{icon "heart" 14}} {{$u.name}} отметил(а) вас</p>{{end}}
         </div>
 

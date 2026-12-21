@@ -88,6 +88,7 @@ var Funcs = map[string]any{
 	"avatar":    AvatarOf,
 	"gallery":   GalleryOf,
 	"dist":      DistLabelPeople, // до людей - только округлённое (geo.go)
+	"was":       WasLabel,
 	"gender":    func(g string) string { return GenderLabels[g] },
 	"intent":    func(k string) string { return IntentLabels[k] },
 	"interests": SplitList,
@@ -134,6 +135,18 @@ func GalleryOf(list any, id any) []string {
 		out = append(out, AvatarOf("", id))
 	}
 	return out
+}
+
+// WasLabel — «был» / «была» по полу анкеты, «был(а)» — если пол не мужской и не женский: {{was .gender}} {{ago .last_seen}}.
+func WasLabel(gender any) string {
+	g := db.Row{"g": gender}.Str("g")
+	switch g {
+	case "m":
+		return "был"
+	case "f":
+		return "была"
+	}
+	return "был(а)"
 }
 
 // DistLabelKm — «меньше 1 км», «3.4 км», «25 км». Для мест (события); до людей - DistLabelPeople.
