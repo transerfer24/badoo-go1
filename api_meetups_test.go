@@ -117,6 +117,41 @@ func TestMeetupsAndPush(t *testing.T) {
 	if len(view.People) != 1 || view.People[0]["checkedIn"] != true {
 		t.Fatalf("отметка не видна: %+v", view)
 	}
+	// ---- изменение: только организатор; новое время или место - пуш тем, кто идёт; описание - без пуша ----
+	upd := map[string]any{"title": "Прогулка по Ретиро", "about": "Неспешно", "kind": "walk", "place": "Хрустальный дворец",
+		"startsAt": in["startsAt"], "hours": 2, "capacity": 2}
+	if code := boris.do("PUT", "/api/v1/meetups/"+mid, upd, &e); code != 403 || e["error"] != "forbidden" {
+		t.Fatalf("изменение не организатором: %d %v", code, e)
+	}
+	var updated struct {
+		Meetup map[string]any `json:"meetup"`
+	}
+	if code := anna.do("PUT", "/api/v1/meetups/"+mid, upd, &updated); code != 200 || updated.Meetup["place"] != "Хрустальный дворец" || updated.Meetup["going"].(float64) != 2 {
+		t.Fatalf("изменение: %d %+v", code, updated)
+	}
+	for i := 0; i < 50; i++ {
+		if n, _ := app.Queue.Size(""); n > 0 {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if n := app.Queue.RunOnce(context.Background(), "", 10); n != 1 {
+		t.Fatalf("пуш об изменении: задач %d", n)
+	}
+	mu.Lock()
+	if len(got) != 1 || got[0][0].Title != "Событие изменилось" || got[0][0].Data["url"] != "/meetup/"+mid || !strings.Contains(got[0][0].Body, "место") {
+		mu.Unlock()
+		t.Fatalf("пуш об изменении: %+v", got)
+	}
+	got = nil
+	mu.Unlock()
+	upd["about"] = "Берите воду"
+	anna.do("PUT", "/api/v1/meetups/"+mid, upd, &updated)
+	time.Sleep(150 * time.Millisecond)
+	if n, _ := app.Queue.Size(""); n != 0 || updated.Meetup["about"] != "Берите воду" {
+		t.Fatalf("описание: пуш не нужен, задач %d, %+v", n, updated.Meetup)
+	}
+
 	// в анкете Бориса у Анны — общее событие
 	var prof map[string]any
 	anna.do("GET", "/api/v1/users/"+itoa(bme.Id), nil, &prof)
@@ -150,10 +185,11 @@ func TestMeetupsAndPush(t *testing.T) {
 	}
 	mu.Lock()
 	defer mu.Unlock()
-	if len(got) != 1 || len(got[0]) != 2 || got[0][0].Body != "Кому-то понравилась ваша анкета" || got[0][0].Data["url"] != "/likes" {
+	if len(got) != 1 || len(got[0]) != 1 || got[0][0].Body != "Кому-то понравилась ваша анкета" || got[0][0].Data["url"] != "/likes" {
 		t.Fatalf("пуш: %+v", got)
 	}
-	if n := app.Db.CreateCommand("SELECT COUNT(*) FROM {{push_tokens}}").MustInt(); n != 1 { // dead удалён
+	// dead удалён ещё на пуше об изменении события - этот ушёл только на live
+	if n := app.Db.CreateCommand("SELECT COUNT(*) FROM {{push_tokens}}").MustInt(); n != 1 {
 		t.Fatalf("мёртвый токен не удалён: %d", n)
 	}
 	_ = queue.P{}

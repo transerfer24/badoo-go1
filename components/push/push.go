@@ -54,10 +54,12 @@ func Notify(uid int64, typ string, data json.RawMessage) {
 		return
 	}
 	var d struct {
-		MatchId int64  `json:"matchId"`
-		From    string `json:"from"`
-		Name    string `json:"name"`
-		Msg     struct {
+		MatchId  int64  `json:"matchId"`
+		MeetupId int64  `json:"meetupId"`
+		Text     string `json:"text"`
+		From     string `json:"from"`
+		Name     string `json:"name"`
+		Msg      struct {
 			Body string `json:"body"`
 		} `json:"msg"`
 	}
@@ -69,6 +71,8 @@ func Notify(uid int64, typ string, data json.RawMessage) {
 		m = Msg{Title: d.From, Body: clip(d.Msg.Body, 140), Data: map[string]any{"url": "/chat/" + mid}, ThreadID: "chat-" + mid}
 	case "match":
 		m = Msg{Title: "Это взаимно!", Body: "Вы понравились друг другу с " + d.Name + ". Напишите первым", Data: map[string]any{"url": "/chat/" + mid}}
+	case "meetup":
+		m = Msg{Title: "Событие изменилось", Body: clip(d.Text, 140), Data: map[string]any{"url": "/meetup/" + strconv.FormatInt(d.MeetupId, 10)}}
 	case "like":
 		m = Msg{Body: "Кому-то понравилась ваша анкета", Data: map[string]any{"url": "/likes"}}
 	default:

@@ -192,6 +192,7 @@ var App = go1.Config{
 		{"GET api/v1/meetups", "api-meetups/index"},
 		{"POST api/v1/meetups", "api-meetups/create"},
 		{"GET api/v1/meetups/<id:\\d+>", "api-meetups/view"},
+		{"PUT api/v1/meetups/<id:\\d+>", "api-meetups/update"},
 		{"DELETE api/v1/meetups/<id:\\d+>", "api-meetups/delete"},
 		{"POST api/v1/meetups/<id:\\d+>/join", "api-meetups/join"},
 		{"DELETE api/v1/meetups/<id:\\d+>/join", "api-meetups/leave"},

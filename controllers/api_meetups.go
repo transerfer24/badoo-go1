@@ -15,6 +15,7 @@ ApiMeetupsController — события «встречи этой недели»
 	GET    /api/v1/meetups?days=7        {meetups: [DTO], kinds}
 	POST   /api/v1/meetups  Input        {meetup} — своё событие, организатор сразу идёт
 	GET    /api/v1/meetups/<id>          {meetup, people} — список идущих видят те, кто сам идёт
+	PUT    /api/v1/meetups/<id>  Input   {meetup} — организатор меняет своё событие до начала
 	DELETE /api/v1/meetups/<id>          {ok} — только организатор
 	POST   /api/v1/meetups/<id>/join     {meetup}   «Пойду»
 	DELETE /api/v1/meetups/<id>/join     {meetup}   «Не пойду»
@@ -79,6 +80,27 @@ func (c *ApiMeetupsController) ActionCreate() error {
 		return apiFail(c.Context, 400, field, msg)
 	}
 	return c.Json(web.M{"meetup": meetups.One(me, m, now)})
+}
+
+func (c *ApiMeetupsController) ActionUpdate() error {
+	m := c.load()
+	if m == nil {
+		return nil
+	}
+	var in meetups.Input
+	if !apiBind(c.Context, &in) {
+		return nil
+	}
+	me := users.Current(c.Context)
+	now := time.Now().UTC()
+	if field, msg := meetups.Update(me, m, in, now); field != "" {
+		status := 400
+		if field == "forbidden" {
+			status = 403
+		}
+		return apiFail(c.Context, status, field, msg)
+	}
+	return c.Json(web.M{"meetup": meetups.One(me, meetups.ById(m.Id), now)})
 }
 
 func (c *ApiMeetupsController) ActionDelete() error {

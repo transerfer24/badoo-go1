@@ -7,11 +7,13 @@
 package meetups
 
 import (
+	"fmt"
 	"math"
 	"strings"
 	"time"
 	"unicode/utf8"
 
+	"badoo/components/hub"
 	"badoo/components/photos"
 	"badoo/components/users"
 
@@ -321,6 +323,51 @@ func Create(me *users.User, in Input, now time.Time) (*Meetup, string, string) {
 	})
 	going(id, me.Id, now)
 	return ById(id), "", ""
+}
+
+// Update — организатор меняет своё событие до начала. Ошибка - поле формы или код
+// (forbidden | started | capacity) и текст. Если поменялись время или место, всем,
+// кто уже записался (кроме организатора), уходит событие «meetup» - плашка в
+// приложении, а без открытого приложения - push.
+func Update(me *users.User, m *Meetup, in Input, now time.Time) (string, string) {
+	if m.HostId == 0 || m.HostId != me.Id {
+		return "forbidden", "Изменить событие может только организатор."
+	}
+	if !m.StartsAt.After(now) {
+		return "started", "Событие уже началось - изменить его нельзя."
+	}
+	start, field, msg := in.Check(now)
+	if field != "" {
+		return field, msg
+	}
+	going := app.Db.CreateCommand("SELECT COUNT(*) FROM {{meetup_going}} WHERE meetup_id = :id").BindValue(":id", m.Id).MustInt()
+	if in.Capacity > 0 && int64(in.Capacity) < going {
+		return "capacity", fmt.Sprintf("Уже записались %d - мест не может быть меньше.", going)
+	}
+	end := start.Add(time.Duration(in.Hours * float64(time.Hour)))
+	app.Db.MustUpdate("{{meetups}}", db.H{
+		"title": in.Title, "about": in.About, "kind": in.Kind, "place": in.Place, "address": in.Address,
+		"starts_at": start, "ends_at": end, "capacity": in.Capacity, "price": in.Price,
+	}, db.H{"id": m.Id})
+
+	moved := !start.Truncate(time.Minute).Equal(m.StartsAt.UTC().Truncate(time.Minute))
+	placed := in.Place != m.Place || in.Address != m.Address
+	if moved || placed {
+		what := "время"
+		switch {
+		case moved && placed:
+			what = "время и место"
+		case placed:
+			what = "место"
+		}
+		text := fmt.Sprintf("Организатор изменил %s события «%s»", what, in.Title)
+		uids := app.Db.CreateCommand("SELECT user_id FROM {{meetup_going}} WHERE meetup_id = :id AND user_id <> :me").
+			BindValues(db.P{":id": m.Id, ":me": me.Id}).MustInts()
+		for _, uid := range uids {
+			hub.Send(uid, "meetup", map[string]any{"meetupId": m.Id, "title": in.Title, "text": text})
+		}
+	}
+	return "", ""
 }
 
 func going(mid, uid int64, now time.Time) {
