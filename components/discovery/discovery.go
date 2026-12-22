@@ -58,18 +58,29 @@ func where(me *users.User, f Filter) (string, db.P) {
 	return sql, p
 }
 
-// candidates — подзапрос с полными колонками карточки; снаружи — фильтр по dist_km, сортировка и LIMIT.
-const candidates = `SELECT ` + users.Cols + `, ` + users.Photo + `, ` + users.Photos + `, ` + users.Dist + `, ` + users.LikedMe + `
+// cardCols — полные колонки карточки; candidates — подзапрос с ними, снаружи фильтр по dist_km, сортировка и LIMIT.
+const cardCols = `SELECT ` + users.Cols + `, ` + users.Photo + `, ` + users.Photos + `, ` + users.Dist + `, ` + users.LikedMe
+
+const candidates = cardCols + `
 	FROM {{users}} u`
 
-// Encounters — колода «Встреч»: не голосовал, в радиусе; ближе, активнее и лайкнувшие меня — выше, с долей случайности.
+// PassBack — через сколько пропущенная («нет») анкета снова попадает в колоду: иначе у тех, кто пролистал всех
+// в радиусе, колода пустеет навсегда. Лайк прячет анкету насовсем. Вернувшиеся идут ниже тех, кого ещё не видели.
+const PassBack = 3 * 24 * time.Hour
+
+// Encounters — колода «Встреч»: не голосовал (или пропустил давнее PassBack), в радиусе; ближе, активнее
+// и лайкнувшие меня — выше, с долей случайности; уже пропущенные — ниже новых.
 func Encounters(me *users.User) db.Rows {
 	w, p := where(me, DefaultFilter(me))
 	p[":recent"] = time.Now().Add(-5 * time.Minute).UTC()
-	return app.Db.CreateCommand(`SELECT * FROM (`+candidates+w+`
-		AND NOT EXISTS (SELECT 1 FROM {{votes}} v WHERE v.voter_id = :me AND v.target_id = u.id)) t
+	p[":passback"] = time.Now().Add(-PassBack).UTC()
+	return app.Db.CreateCommand(`SELECT * FROM (`+cardCols+`,
+			EXISTS (SELECT 1 FROM {{votes}} sv WHERE sv.voter_id = :me AND sv.target_id = u.id) AS seen
+		FROM {{users}} u`+w+`
+		AND NOT EXISTS (SELECT 1 FROM {{votes}} v WHERE v.voter_id = :me AND v.target_id = u.id
+			AND (v.liked = 1 OR v.created_at > :passback))) t
 		WHERE t.dist_km <= :maxkm
-		ORDER BY `+users.Rand()+` * 2 - t.dist_km / :maxkm + t.liked_me * 1.2
+		ORDER BY `+users.Rand()+` * 2 - t.dist_km / :maxkm + t.liked_me * 1.2 - t.seen * 1.5
 		  + CASE WHEN t.last_seen > :recent THEN 0.4 ELSE 0 END + CASE WHEN t.photo IS NULL THEN 0 ELSE 0.3 END DESC
 		LIMIT 12`, p).MustAll()
 }
