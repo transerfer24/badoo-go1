@@ -26,6 +26,13 @@
                 <a class="btn btn-primary btn-lg lp-shine" href="/login">Создать профиль{{icon "arrow-right" 18}}</a>
                 <a class="btn btn-ghost btn-lg" href="/login">Войти</a>
             </div>
+            {{- with .apk}}
+            <a class="lp-app lp-up lp-d5" href="/download/edating.apk?v={{.VersionCode}}" download>
+                <span class="lp-app-ic">{{icon "android" 26}}</span>
+                <span class="lp-app-tx"><i>Приложение для Android</i><b>Скачать APK</b></span>
+                <span class="lp-app-meta">{{.Version}} · {{.SizeMb}}{{icon "download" 18}}</span>
+            </a>
+            {{- end}}
             <ul class="lp-ticks lp-up lp-d5">
                 <li>{{icon "check" 16}}Бесплатно</li>
                 <li>{{icon "check" 16}}Только 18+</li>
@@ -255,6 +262,13 @@
             <a class="btn btn-primary btn-lg lp-shine" href="/login">Создать профиль{{icon "arrow-right" 18}}</a>
             <a class="btn btn-ghost btn-lg" href="/login">У меня уже есть профиль</a>
         </div>
+        {{- with .apk}}
+        <a class="lp-app lp-app-final" href="/download/edating.apk?v={{.VersionCode}}" download>
+            <span class="lp-app-ic">{{icon "android" 26}}</span>
+            <span class="lp-app-tx"><i>Приложение для Android</i><b>Скачать APK</b></span>
+            <span class="lp-app-meta">{{.Version}} · {{.SizeMb}}{{icon "download" 18}}</span>
+        </a>
+        {{- end}}
     </section>
 
     <footer class="landing-foot">

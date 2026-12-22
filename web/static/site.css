@@ -76,6 +76,19 @@ Amura · дополнения к app.css. app.css — собранный фай�
 .lp-shine::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.45) 50%, transparent 65%);
                    transform: translateX(-120%); animation: lp-sweep 3.6s ease-in-out 1.5s infinite; pointer-events: none; }
 @keyframes lp-sweep { 40%, 100% { transform: translateX(120%); } }
+/* «Скачать APK» для Android - под кнопками первого экрана и в финальном блоке; есть, только если APK выложен */
+.lp-app { display: inline-flex; align-items: center; gap: var(--s3); margin-top: var(--s4); padding: 10px 16px 10px 12px;
+          border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--border); color: var(--text);
+          text-decoration: none; box-shadow: var(--shadow-1); transition: transform var(--t), border-color var(--t); }
+.lp-app:hover { transform: translateY(-2px); border-color: var(--accent); }
+.lp-app-ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-sm);
+             background: #3DDC84; color: #0B2A18; flex: none; }
+.lp-app-tx { display: flex; flex-direction: column; line-height: 1.2; }
+.lp-app-tx i { font-style: normal; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.lp-app-tx b { font-size: 17px; }
+.lp-app-meta { display: inline-flex; align-items: center; gap: 6px; margin-left: var(--s2); font-size: 13px;
+               font-weight: 600; color: var(--accent-text); white-space: nowrap; }
+.lp-app-final { position: relative; margin-top: var(--s5); }
 .lp-ticks { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); margin: var(--s5) 0 0; padding: 0; list-style: none;
             font-size: 14px; font-weight: 700; color: var(--text-muted); }
 .lp-ticks li { display: inline-flex; align-items: center; gap: 6px; }

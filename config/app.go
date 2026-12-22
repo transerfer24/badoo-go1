@@ -104,6 +104,7 @@ var App = go1.Config{
 	},
 	Controllers: []any{
 		&controllers.SiteController{},
+		&controllers.DownloadController{},
 		&controllers.QuickauthController{}, // быстрый вход по ссылке с ключом (QUICKAUTH_KEY/QUICKAUTH_EMAILS в .env)
 		&controllers.AuthController{},
 		&controllers.EncountersController{},
@@ -128,6 +129,9 @@ var App = go1.Config{
 		{"GET avatar/<id:\\d+>.svg", "site/avatar"},
 		{"GET terms", "site/terms"},
 		{"GET privacy", "site/privacy"},
+		// приложение для Android: APK и «что свежее» (controllers/download.go)
+		{"GET download/edating.apk", "download/apk"},
+		{"GET download/version.json", "download/version"},
 		{"me", "me/index"},
 		{"POST me/photos", "me/photo-upload"},
 		{"POST me/photos/<id:\\d+>/delete", "me/photo-delete"},
