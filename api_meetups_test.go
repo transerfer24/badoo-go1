@@ -126,7 +126,17 @@ func TestMeetupsAndPush(t *testing.T) {
 	var updated struct {
 		Meetup map[string]any `json:"meetup"`
 	}
-	if code := anna.do("PUT", "/api/v1/meetups/"+mid, upd, &updated); code != 200 || updated.Meetup["place"] != "Хрустальный дворец" || updated.Meetup["going"].(float64) != 2 {
+	// точка в Барселоне - дальше 150 км от Анны в Мадриде
+	far := map[string]any{}
+	for k, v := range upd {
+		far[k] = v
+	}
+	far["lat"], far["lng"] = 41.3874, 2.1686
+	if code := anna.do("PUT", "/api/v1/meetups/"+mid, far, &e); code != 400 || e["error"] != "place" {
+		t.Fatalf("далёкая точка: %d %v", code, e)
+	}
+	upd["lat"], upd["lng"] = 40.4153, -3.6845 // Хрустальный дворец в Ретиро
+	if code := anna.do("PUT", "/api/v1/meetups/"+mid, upd, &updated); code != 200 || updated.Meetup["place"] != "Хрустальный дворец" || updated.Meetup["going"].(float64) != 2 || updated.Meetup["lat"].(float64) != 40.4153 {
 		t.Fatalf("изменение: %d %+v", code, updated)
 	}
 	for i := 0; i < 50; i++ {

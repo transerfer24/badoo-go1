@@ -266,6 +266,26 @@ type Input struct {
 	Hours    float64 `json:"hours"`
 	Capacity int     `json:"capacity"`
 	Price    string  `json:"price"`
+	// Точка на карте (необязательно): 0,0 - не выбрана, берём место организатора (при правке - прежнюю точку).
+	Lat float64 `json:"lat"`
+	Lng float64 `json:"lng"`
+}
+
+// maxPointKm - точка события не дальше этого от организатора: событие для людей рядом, а не в чужом городе.
+const maxPointKm = 150
+
+// point - проверенная точка события; ok=false - точка не выбрана.
+func (in *Input) point(me *users.User) (lat, lng float64, ok bool, field, msg string) {
+	if in.Lat == 0 && in.Lng == 0 {
+		return 0, 0, false, "", ""
+	}
+	if in.Lat < -90 || in.Lat > 90 || in.Lng < -180 || in.Lng > 180 {
+		return 0, 0, false, "place", "Точка на карте не распознана - поставьте её ещё раз."
+	}
+	if (me.Lat != 0 || me.Lng != 0) && users.HaversineKm(me.Lat, me.Lng, in.Lat, in.Lng) > maxPointKm {
+		return 0, 0, false, "place", fmt.Sprintf("Точка дальше %d км от вас - событие должно быть рядом.", maxPointKm)
+	}
+	return in.Lat, in.Lng, true, "", ""
 }
 
 // Check — валидация формы; поле и текст ошибки, как ждёт приложение.
@@ -312,13 +332,20 @@ func Create(me *users.User, in Input, now time.Time) (*Meetup, string, string) {
 	if field != "" {
 		return nil, field, msg
 	}
+	lat, lng, ok, field, msg := in.point(me)
+	if field != "" {
+		return nil, field, msg
+	}
+	if !ok {
+		lat, lng = me.Lat, me.Lng
+	}
 	mine := app.Db.CreateCommand("SELECT COUNT(*) FROM {{meetups}} WHERE host_id = :me AND ends_at > :now", db.P{":me": me.Id, ":now": now}).MustInt()
 	if mine >= 5 {
 		return nil, "title", "У вас уже 5 предстоящих событий — это максимум."
 	}
 	id := app.Db.MustInsert("{{meetups}}", db.H{
 		"title": in.Title, "about": in.About, "kind": in.Kind, "place": in.Place, "address": in.Address, "city": me.City,
-		"lat": me.Lat, "lng": me.Lng, "starts_at": start, "ends_at": start.Add(time.Duration(in.Hours * float64(time.Hour))),
+		"lat": lat, "lng": lng, "starts_at": start, "ends_at": start.Add(time.Duration(in.Hours * float64(time.Hour))),
 		"capacity": in.Capacity, "price": in.Price, "host_id": me.Id, "demo": false, "created_at": now,
 	})
 	going(id, me.Id, now)
@@ -340,6 +367,13 @@ func Update(me *users.User, m *Meetup, in Input, now time.Time) (string, string)
 	if field != "" {
 		return field, msg
 	}
+	lat, lng, ok, field, msg := in.point(me)
+	if field != "" {
+		return field, msg
+	}
+	if !ok {
+		lat, lng = m.Lat, m.Lng
+	}
 	going := app.Db.CreateCommand("SELECT COUNT(*) FROM {{meetup_going}} WHERE meetup_id = :id").BindValue(":id", m.Id).MustInt()
 	if in.Capacity > 0 && int64(in.Capacity) < going {
 		return "capacity", fmt.Sprintf("Уже записались %d - мест не может быть меньше.", going)
@@ -347,11 +381,12 @@ func Update(me *users.User, m *Meetup, in Input, now time.Time) (string, string)
 	end := start.Add(time.Duration(in.Hours * float64(time.Hour)))
 	app.Db.MustUpdate("{{meetups}}", db.H{
 		"title": in.Title, "about": in.About, "kind": in.Kind, "place": in.Place, "address": in.Address,
-		"starts_at": start, "ends_at": end, "capacity": in.Capacity, "price": in.Price,
+		"starts_at": start, "ends_at": end, "capacity": in.Capacity, "price": in.Price, "lat": lat, "lng": lng,
 	}, db.H{"id": m.Id})
 
 	moved := !start.Truncate(time.Minute).Equal(m.StartsAt.UTC().Truncate(time.Minute))
-	placed := in.Place != m.Place || in.Address != m.Address
+	// точку сдвинули дальше 100 м - тоже другое место
+	placed := in.Place != m.Place || in.Address != m.Address || users.HaversineKm(lat, lng, m.Lat, m.Lng) > 0.1
 	if moved || placed {
 		what := "время"
 		switch {
