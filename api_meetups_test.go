@@ -96,6 +96,20 @@ func TestMeetupsAndPush(t *testing.T) {
 	if code := boris.do("POST", "/api/v1/meetups/"+mid+"/join", nil, &created); code != 200 || !created.Meetup.IGo || created.Meetup.Going != 2 || len(created.Meetup.Faces) != 2 {
 		t.Fatalf("пойду: %d %+v", code, created)
 	}
+	// «вам подходят»: Анна (ж, ищет м) подходит Борису (м, ищет ж) и наоборот; себя не считаем
+	var fitv struct {
+		Meetup struct {
+			Fit int `json:"fit"`
+		} `json:"meetup"`
+	}
+	boris.do("GET", "/api/v1/meetups/"+mid, nil, &fitv)
+	if fitv.Meetup.Fit != 1 {
+		t.Fatalf("Борису подходят: %+v", fitv)
+	}
+	anna.do("GET", "/api/v1/meetups/"+mid, nil, &fitv)
+	if fitv.Meetup.Fit != 1 {
+		t.Fatalf("Анне подходят: %+v", fitv)
+	}
 	// мест 2 — третий не влезает
 	carl := register(t, h, "carl@n.io", "Карл")
 	onboard(t, carl, "Карл", "m", "f")

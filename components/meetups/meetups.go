@@ -119,6 +119,7 @@ type DTO struct {
 	Price     string  `json:"price"`
 	Dist      string  `json:"dist"`
 	Going     int     `json:"going"`
+	Fit       int     `json:"fit"` // сколько из идущих (кроме меня) подходят мне: пол и возраст из моих фильтров, взаимно по полу
 	IGo       bool    `json:"iGo"`
 	CheckedIn bool    `json:"checkedIn"`
 	CanCheck  bool    `json:"canCheckIn"`
@@ -145,6 +146,18 @@ func DTOs(me *users.User, list []*Meetup, now time.Time) []DTO {
 	going := map[int64]int{}
 	for _, r := range app.Db.CreateCommand(`SELECT g.meetup_id, COUNT(*) AS n FROM {{meetup_going}} g WHERE g.meetup_id IN (:ids)`+goingNotBlocked+` GROUP BY g.meetup_id`, p).MustAll() {
 		going[r.Int64("meetup_id")] = r.Int("n")
+	}
+	// «вам подходят»: те же условия пола и возраста, что во «Встречах» (discovery), без расстояния -
+	// все и так идут в одно место. Только из тех, кого видно (не заблокированы, не забанены).
+	fit := map[int64]int{}
+	if me.Gender != "" && me.AgeMax > 0 {
+		fp := db.P{":me": me.Id, ":ids": ids, ":seeking": me.Seeking, ":mygender": me.Gender,
+			":oldest": now.AddDate(-(me.AgeMax + 1), 0, 1).Format("2006-01-02"), ":youngest": now.AddDate(-me.AgeMin, 0, 0).Format("2006-01-02")}
+		for _, r := range app.Db.CreateCommand(`SELECT g.meetup_id, COUNT(*) AS n FROM {{meetup_going}} g INNER JOIN {{users}} u ON u.id = g.user_id
+			WHERE g.meetup_id IN (:ids) AND g.user_id <> :me AND u.onboarded = 1 AND u.birthdate BETWEEN :oldest AND :youngest
+			AND (:seeking = 'any' OR u.gender = :seeking) AND (u.seeking = 'any' OR u.seeking = :mygender)`+goingNotBlocked+` GROUP BY g.meetup_id`, fp).MustAll() {
+			fit[r.Int64("meetup_id")] = r.Int("n")
+		}
 	}
 	mine := map[int64]bool{} // событие → отметился ли (есть в map — идёт)
 	for _, r := range app.Db.CreateCommand(`SELECT meetup_id, checked_in_at FROM {{meetup_going}} WHERE user_id = :me AND meetup_id IN (:ids)`, p).MustAll() {
@@ -176,7 +189,7 @@ func DTOs(me *users.User, list []*Meetup, now time.Time) []DTO {
 		k, _ := KindByKey(m.Kind)
 		d := DTO{Id: m.Id, Title: m.Title, About: m.About, Kind: m.Kind, KindLabel: k.Label, Icon: k.Icon,
 			Place: m.Place, Address: m.Address, City: m.City, Lat: m.Lat, Lng: m.Lng,
-			StartsAt: users.Ts(m.StartsAt), EndsAt: users.Ts(m.EndsAt), Capacity: m.Capacity, Price: m.Price, Going: going[m.Id]}
+			StartsAt: users.Ts(m.StartsAt), EndsAt: users.Ts(m.EndsAt), Capacity: m.Capacity, Price: m.Price, Going: going[m.Id], Fit: fit[m.Id]}
 		d.Dist = users.DistLabelKm(users.HaversineKm(me.Lat, me.Lng, m.Lat, m.Lng))
 		if checked, ok := mine[m.Id]; ok {
 			d.IGo, d.CheckedIn = true, checked
