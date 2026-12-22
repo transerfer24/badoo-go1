@@ -309,7 +309,7 @@ Amura · дополнения к app.css. app.css — собранный фай�
 .lp-premium .ic { color: var(--gold); }
 
 /* ---------- Вопросы ---------- */
-.lp-faq-list { display: grid; gap: var(--s3); max-width: 860px; }
+.lp-faq-list { display: grid; gap: var(--s3); }
 .lp-faq details { border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--border); transition: border-color var(--t); }
 .lp-faq details[open] { border-color: var(--accent-line); }
 .lp-faq summary { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); cursor: pointer;
