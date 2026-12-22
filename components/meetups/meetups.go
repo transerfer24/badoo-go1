@@ -392,13 +392,13 @@ type Ref struct {
 func OfUser(meId, uid int64) []Ref {
 	out := []Ref{}
 	rows := app.Db.CreateCommand(`SELECT m.id, m.title, m.starts_at, m.kind,
-		EXISTS(SELECT 1 FROM {{meetup_going}} x WHERE x.meetup_id = m.id AND x.user_id = :me) AS both
+		EXISTS(SELECT 1 FROM {{meetup_going}} x WHERE x.meetup_id = m.id AND x.user_id = :me) AS i_go
 		FROM {{meetup_going}} g INNER JOIN {{meetups}} m ON m.id = g.meetup_id
-		WHERE g.user_id = :uid AND m.ends_at > :now ORDER BY both DESC, m.starts_at LIMIT 3`,
+		WHERE g.user_id = :uid AND m.ends_at > :now ORDER BY i_go DESC, m.starts_at LIMIT 3`,
 		db.P{":me": meId, ":uid": uid, ":now": time.Now().UTC()}).MustAll()
 	for _, r := range rows {
 		k, _ := KindByKey(r.Str("kind"))
-		out = append(out, Ref{Id: r.Int64("id"), Title: r.Str("title"), StartsAt: users.Ts(r.Time("starts_at")), Icon: k.Icon, Both: r.Bool("both")})
+		out = append(out, Ref{Id: r.Int64("id"), Title: r.Str("title"), StartsAt: users.Ts(r.Time("starts_at")), Icon: k.Icon, Both: r.Bool("i_go")})
 	}
 	return out
 }
