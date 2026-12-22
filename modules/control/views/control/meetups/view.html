@@ -36,7 +36,7 @@
                 kv('Тип', esc(v.kind_label || v.kind)) + kv('Описание', v.about ? '<div style="white-space:pre-wrap;">' + esc(v.about) + '</div>' : '') +
                 kv('Место', esc(v.place)) + kv('Адрес', esc(v.address)) + kv('Город', esc(v.city)) +
                 kv('Начало', dt(v.starts_at)) + kv('Конец', dt(v.ends_at)) + kv('Мест', parseInt(v.capacity) || 'без ограничения') + kv('Цена', esc(v.price)) +
-                kv('Организатор', v.host_id ? user_link(v.host_id, v.host_name, v.host_banned) : 'Amura') + kv('Создано', dt(v.created_at)));
+                kv('Организатор', v.host_id ? user_link(v.host_id, v.host_name, v.host_banned) : 'eDating') + kv('Создано', dt(v.created_at)));
             $('.g-count').html((r.going || []).length);
             $('#going_result').html(_.map(r.going, function (g) {
                 return '<tr><td>' + user_cell(g.id, g.name, g.photo, g.banned, (GENDER_ICON[g.gender] || '') + ' ' + age_of(g.birthdate)) + '</td><td>' + dt(g.created_at) + '</td>' +

@@ -36,7 +36,7 @@ var cookieKey, cookiePrev = web.Keys(config.Env("COOKIE_KEY"))
 
 var App = go1.Config{
 	Id:       "badoo",
-	Name:     "Amura",
+	Name:     "eDating",
 	Language: "ru",
 	// MySQL хостинга (dreampro_wbadoo). Таблицы без префикса — схема та же, что была в SQLite-версии,
 	// чтобы SQL из старого бэкенда переносился как есть: {{users}}, {{votes}}, {{matches}}…
@@ -79,7 +79,7 @@ var App = go1.Config{
 	AlertUsers: []int64{1},
 	SentryDSN:  config.Env("SENTRY_DSN"),
 	Modules: []go1.Module{
-		admin.New(admin.Config{Title: "Amura", Role: "admin"}),
+		admin.New(admin.Config{Title: "eDating", Role: "admin"}),
 		// Фото анкет — общий бакет S3 проектов, папка S3_PREFIX (badoo/prod/); без S3_KEY — локально в web/uploads.
 		files.New(files.Config{Storage: photoStorage(), Admin: true}),
 		// Админка /control (как в StockGo1): дашборд, пользователи, переписка, жалобы, верификация, фото, встречи, права.
@@ -99,7 +99,7 @@ var App = go1.Config{
 		"amura.dev":         config.Env("AMURA_DEV", "1") == "1",
 		"amura.chat_verify": config.Env("AMURA_CHAT_VERIFY", "0") == "1",
 		// Правила и политика (/terms, /privacy; на них ссылаются приложение и сторы): кто оператор и куда писать.
-		"legal.owner": config.Env("LEGAL_OWNER", "Amura"),
+		"legal.owner": config.Env("LEGAL_OWNER", "eDating"),
 		"legal.email": config.Env("SUPPORT_EMAIL"),
 	},
 	Controllers: []any{

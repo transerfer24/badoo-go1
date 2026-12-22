@@ -266,7 +266,7 @@ func ParseProfileForm(c *web.Context, full bool) (db.H, string) {
 		return nil, "Укажите дату рождения."
 	}
 	if age := AgeAt(b, time.Now()); age < 18 || age > 100 {
-		return nil, "Amura только для тех, кому исполнилось 18."
+		return nil, "eDating только для тех, кому исполнилось 18."
 	}
 	if GenderLabels[gender] == "" {
 		return nil, "Выберите пол."

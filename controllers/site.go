@@ -54,8 +54,10 @@ func (c *SiteController) ActionAvatar() error {
 
 // GET /terms, /privacy — правила и политика конфиденциальности. Ссылки на них нужны App Store и Google Play,
 // экрану входа приложения и настройкам. Оператор и почта поддержки — LEGAL_OWNER / SUPPORT_EMAIL в .env.
-func (c *SiteController) ActionTerms() error   { return c.legal("terms", "Правила Amura") }
-func (c *SiteController) ActionPrivacy() error { return c.legal("privacy", "Политика конфиденциальности") }
+func (c *SiteController) ActionTerms() error { return c.legal("terms", "Правила eDating") }
+func (c *SiteController) ActionPrivacy() error {
+	return c.legal("privacy", "Политика конфиденциальности")
+}
 
 func (c *SiteController) legal(view, title string) error {
 	owner, _ := app.Params["legal.owner"].(string)

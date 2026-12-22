@@ -19,8 +19,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>{{if .View.Title}}{{.View.Title}} · {{end}}Amura</title>
-<meta name="description" content="Amura — знакомства с проверенными анкетами рядом с вами.">
+<title>{{if .View.Title}}{{.View.Title}} · {{end}}eDating</title>
+<meta name="description" content="eDating - знакомства с проверенными анкетами рядом с вами.">
 <meta name="theme-color" content="#0E7C74">
 <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
 <script nonce="{{.Nonce}}">(function(){try{var m=localStorage.getItem('amura-theme');if(m==='light'||m==='dark')document.documentElement.setAttribute('data-theme',m);}catch(e){}})();</script>
@@ -35,7 +35,7 @@
 {{- if $app}}
 <div class="shell">
 <nav class="nav" aria-label="Основное меню">
-    <a class="nav-logo" href="/encounters"><span class="mark">{{icon "logo" 19}}</span><b>Amura</b></a>
+    <a class="nav-logo" href="/encounters"><span class="mark">{{icon "logo" 19}}</span><b>eDating</b></a>
 
     <div class="nav-links">
         {{template "nav-item" (dict "href" "/encounters" "key" "encounters" "icon" "compass" "label" "Встречи" "active" $active)}}
@@ -48,7 +48,7 @@
     <div class="nav-foot">
         {{- if not $me.IsPremium}}
         <a class="nav-premium" href="/premium">{{icon "crown" 18}}
-            <span><b>Amura Premium</b>{{if $counts.Likes}}<i>{{$counts.Likes}} {{plural $counts.Likes "симпатия ждёт" "симпатии ждут" "симпатий ждут"}} ответа</i>{{else}}<i>Все симпатии и возврат анкет</i>{{end}}</span>
+            <span><b>eDating Premium</b>{{if $counts.Likes}}<i>{{$counts.Likes}} {{plural $counts.Likes "симпатия ждёт" "симпатии ждут" "симпатий ждут"}} ответа</i>{{else}}<i>Все симпатии и возврат анкет</i>{{end}}</span>
         </a>
         {{- end}}
         {{template "theme-switch"}}
@@ -66,7 +66,7 @@
 </div>
 {{- else}}
 <header class="top">
-    <a class="nav-logo" href="/"><span class="mark">{{icon "logo" 19}}</span><b>Amura</b></a>
+    <a class="nav-logo" href="/"><span class="mark">{{icon "logo" 19}}</span><b>eDating</b></a>
     <nav class="top-links" aria-label="Разделы">
         <a href="/#how">Как это работает</a>
         <a href="/#safe">Безопасность</a>

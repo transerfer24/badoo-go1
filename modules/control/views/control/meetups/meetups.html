@@ -60,7 +60,7 @@
                     (v.price ? ' · ' + esc(v.price) : '') + (parseInt(v.demo) ? ' ' + pill('тест', 'grey') : '') + '</div></td>' +
                     '<td>' + esc(v.place) + '<div class="am-sub">' + esc(v.city) + '</div></td>' +
                     '<td style="white-space:nowrap;">' + dt(v.starts_at, 'DD.MM HH:mm') + ' – ' + dt(v.ends_at, 'HH:mm') + '</td>' +
-                    '<td>' + (v.host_id ? user_link(v.host_id, v.host_name, v.host_banned) : '<span class="am-sub">Amura</span>') + '</td>' +
+                    '<td>' + (v.host_id ? user_link(v.host_id, v.host_name, v.host_banned) : '<span class="am-sub">eDating</span>') + '</td>' +
                     '<td class="text-center">' + v.going + cap + (parseInt(v.checked_in) ? '<div class="am-sub">отметились ' + v.checked_in + '</div>' : '') + '</td>' +
                     '<td class="text-center" style="white-space:nowrap;"><a class="btn btn-sm btn-primary" href="/control/meetups/view?id=' + v.id + '"><i class="fa fa-info"></i></a> ' +
                     '<button class="btn btn-sm btn-outline-danger mt-del" data-id="' + v.id + '" data-title="' + esc(v.title) + '"><i class="fa fa-trash"></i></button></td></tr>';

@@ -122,7 +122,7 @@ func newTestApp(t *testing.T, nnURL string) http.Handler {
 	cfg.Metrics.Enabled = false
 	cfg.Migrations = migrations.All()
 	cfg.Modules = []go1.Module{
-		admin.New(admin.Config{Title: "Amura", Role: "admin"}),
+		admin.New(admin.Config{Title: "eDating", Role: "admin"}),
 		files.New(files.Config{Storage: files.Local{Dir: t.TempDir(), BaseUrl: "/uploads"}}),
 		control.New(),
 	}
