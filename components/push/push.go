@@ -56,6 +56,7 @@ func Notify(uid int64, typ string, data json.RawMessage) {
 	var d struct {
 		MatchId  int64  `json:"matchId"`
 		MeetupId int64  `json:"meetupId"`
+		Head     string `json:"head"` // заголовок пуша о событии; пусто - «Событие изменилось»
 		Text     string `json:"text"`
 		From     string `json:"from"`
 		Name     string `json:"name"`
@@ -72,15 +73,24 @@ func Notify(uid int64, typ string, data json.RawMessage) {
 	case "match":
 		m = Msg{Title: "Это взаимно!", Body: "Вы понравились друг другу с " + d.Name + ". Напишите первым", Data: map[string]any{"url": "/chat/" + mid}}
 	case "meetup":
-		m = Msg{Title: "Событие изменилось", Body: clip(d.Text, 140), Data: map[string]any{"url": "/meetup/" + strconv.FormatInt(d.MeetupId, 10)}}
+		head := d.Head
+		if head == "" {
+			head = "Событие изменилось"
+		}
+		m = Msg{Title: head, Body: clip(d.Text, 140), Data: map[string]any{"url": "/meetup/" + strconv.FormatInt(d.MeetupId, 10)}}
 	case "like":
 		m = Msg{Body: "Кому-то понравилась ваша анкета", Data: map[string]any{"url": "/likes"}}
 	default:
 		return
 	}
-	// лайки и мэтчи не чаще раза в 20 с; сообщения — каждое (но в одном треде iOS)
+	// лайки и мэтчи не чаще раза в 20 с; сообщения — каждое (но в одном треде iOS);
+	// о событиях - раз в 20 с на каждое событие, а не на все сразу (иначе два закончившихся подряд глушат друг друга)
 	if typ != "message" {
-		if ok, _ := app.Cache.Add(fmt.Sprintf("push.%d.%s", uid, typ), 1, 20*time.Second); !ok {
+		key := fmt.Sprintf("push.%d.%s", uid, typ)
+		if d.MeetupId != 0 {
+			key += fmt.Sprintf(".%d", d.MeetupId)
+		}
+		if ok, _ := app.Cache.Add(key, 1, 20*time.Second); !ok {
 			return
 		}
 	}

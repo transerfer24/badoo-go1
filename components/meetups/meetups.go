@@ -119,7 +119,8 @@ type DTO struct {
 	Price     string  `json:"price"`
 	Dist      string  `json:"dist"`
 	Going     int     `json:"going"`
-	Fit       int     `json:"fit"` // сколько из идущих (кроме меня) подходят мне: пол и возраст из моих фильтров, взаимно по полу
+	ToLike    int     `json:"toLike"` // прошедшее: кому из бывших (кроме меня) я ещё не ставил ни симпатию, ни «нет»
+	Fit       int     `json:"fit"`    // сколько из идущих (кроме меня) подходят мне: пол и возраст из моих фильтров, взаимно по полу
 	IGo       bool    `json:"iGo"`
 	CheckedIn bool    `json:"checkedIn"`
 	CanCheck  bool    `json:"canCheckIn"`
@@ -253,6 +254,65 @@ func Nearby(me *users.User, days int, now time.Time) []*Meetup {
 		}
 	}
 	return list
+}
+
+// PastDays - сколько дней прошедшее событие висит в «Вы были недавно».
+const PastDays = 7
+
+// Past - мои недавно закончившиеся события (я был записан), где был кто-то ещё: полоса «Вы были недавно».
+func Past(me *users.User, now time.Time) []*Meetup {
+	list := []*Meetup{}
+	for _, r := range app.Db.CreateCommand(sel+` INNER JOIN {{meetup_going}} mg ON mg.meetup_id = m.id AND mg.user_id = :me
+		WHERE m.ends_at <= :now AND m.ends_at > :since
+		AND EXISTS (SELECT 1 FROM {{meetup_going}} g WHERE g.meetup_id = m.id AND g.user_id <> :me`+goingNotBlocked+`)
+		ORDER BY m.ends_at DESC LIMIT 10`, db.P{":me": me.Id, ":now": now, ":since": now.Add(-PastDays * 24 * time.Hour)}).MustAll() {
+		list = append(list, scan(r))
+	}
+	return list
+}
+
+// PastDTOs - карточки прошедших событий плюс «осталось оценить» (toLike).
+func PastDTOs(me *users.User, list []*Meetup, now time.Time) []DTO {
+	out := DTOs(me, list, now)
+	if len(out) == 0 {
+		return out
+	}
+	ids := arr.Map(list, func(m *Meetup) int64 { return m.Id })
+	left := map[int64]int{}
+	for _, r := range app.Db.CreateCommand(`SELECT g.meetup_id, COUNT(*) AS n FROM {{meetup_going}} g
+		WHERE g.meetup_id IN (:ids) AND g.user_id <> :me`+goingNotBlocked+`
+		AND NOT EXISTS (SELECT 1 FROM {{votes}} v WHERE v.voter_id = :me AND v.target_id = g.user_id)
+		GROUP BY g.meetup_id`, db.P{":me": me.Id, ":ids": ids}).MustAll() {
+		left[r.Int64("meetup_id")] = r.Int("n")
+	}
+	for i := range out {
+		out[i].ToLike = left[out[i].Id]
+	}
+	return out
+}
+
+// After - пуш «Кто был» участникам событий, закончившихся за последние 6 часов: один раз на событие
+// (отметка в meetup_after), только где было хотя бы двое. Запускает cron (commands/cron.go). Возвращает,
+// по скольким событиям ушло.
+func After(now time.Time) int {
+	n := 0
+	for _, r := range app.Db.CreateCommand(`SELECT m.id, m.title FROM {{meetups}} m
+		WHERE m.ends_at <= :now AND m.ends_at > :since AND m.demo = 0
+		AND NOT EXISTS (SELECT 1 FROM {{meetup_after}} a WHERE a.meetup_id = m.id)`, db.P{":now": now, ":since": now.Add(-6 * time.Hour)}).MustAll() {
+		mid := r.Int64("id")
+		app.Db.CreateCommand(`INSERT INTO {{meetup_after}} (meetup_id, sent_at) VALUES (:id, :now)`, db.P{":id": mid, ":now": now}).MustExecute()
+		uids := app.Db.CreateCommand(`SELECT g.user_id FROM {{meetup_going}} g INNER JOIN {{users}} u ON u.id = g.user_id
+			WHERE g.meetup_id = :id AND u.banned = 0`, db.P{":id": mid}).MustInts()
+		if len(uids) < 2 {
+			continue
+		}
+		text := fmt.Sprintf("«%s» закончилось. Посмотрите, кто был, - поставьте симпатию тем, с кем познакомились.", r.Str("title"))
+		for _, uid := range uids {
+			hub.Send(uid, "meetup", map[string]any{"meetupId": mid, "title": r.Str("title"), "head": "Кто был на событии", "text": text})
+		}
+		n++
+	}
+	return n
 }
 
 // Attendees — кто идёт (кроме меня и заблокированных), отметившиеся первыми. Одним запросом: анкета (users.Cols),

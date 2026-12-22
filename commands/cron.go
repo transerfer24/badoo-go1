@@ -18,6 +18,13 @@ import (
 func init() {
 	// Тестовые события в dev-режиме (AMURA_DEV=1): раз в 6 часов досоздаются на неделю вперёд
 	// (было demoMeetupLoop в meetups.go). Вручную: ./app meetups/demo.
+	// Пуш «Кто был» участникам только что закончившихся событий - раз на событие.
+	cron.Every(10*time.Minute, "meetups.after", func(ctx context.Context) error {
+		if n := meetups.After(time.Now().UTC()); n > 0 {
+			slog.Info("cron: пуш «Кто был»", "meetups", n)
+		}
+		return nil
+	})
 	cron.Every(6*time.Hour, "meetups.demo", func(ctx context.Context) error {
 		if n := meetups.EnsureDemo(); n > 0 {
 			slog.Info("cron: тестовые события", "added", n)

@@ -12,7 +12,7 @@ import (
 /*
 ApiMeetupsController — события «встречи этой недели» в приложении (перенос meetups.go):
 
-	GET    /api/v1/meetups?days=7        {meetups: [DTO], kinds}
+	GET    /api/v1/meetups?days=7        {meetups: [DTO], kinds, past: [DTO + toLike]} - past: мои события за 7 дней, где был кто-то ещё
 	POST   /api/v1/meetups  Input        {meetup} — своё событие, организатор сразу идёт
 	GET    /api/v1/meetups/<id>          {meetup, people} — список идущих видят те, кто сам идёт
 	PUT    /api/v1/meetups/<id>  Input   {meetup} — организатор меняет своё событие до начала
@@ -30,7 +30,8 @@ func (c *ApiMeetupsController) ActionIndex() error {
 	if days == 0 {
 		days = 7
 	}
-	return c.Json(web.M{"meetups": meetups.DTOs(me, meetups.Nearby(me, days, now), now), "kinds": meetups.Kinds})
+	return c.Json(web.M{"meetups": meetups.DTOs(me, meetups.Nearby(me, days, now), now), "kinds": meetups.Kinds,
+		"past": meetups.PastDTOs(me, meetups.Past(me, now), now)})
 }
 
 func (c *ApiMeetupsController) load() *meetups.Meetup {

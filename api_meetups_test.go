@@ -13,9 +13,11 @@ import (
 	"testing"
 	"time"
 
+	"badoo/components/meetups"
 	"badoo/components/push"
 
 	"whales.team/go1/app"
+	"whales.team/go1/db"
 	"whales.team/go1/queue"
 )
 
@@ -208,13 +210,66 @@ func TestMeetupsAndPush(t *testing.T) {
 		t.Fatalf("задач в очереди выполнено: %d", n)
 	}
 	mu.Lock()
-	defer mu.Unlock()
 	if len(got) != 1 || len(got[0]) != 1 || got[0][0].Body != "Кому-то понравилась ваша анкета" || got[0][0].Data["url"] != "/likes" {
+		mu.Unlock()
 		t.Fatalf("пуш: %+v", got)
 	}
+	got = nil
+	mu.Unlock()
 	// dead удалён ещё на пуше об изменении события - этот ушёл только на live
 	if n := app.Db.CreateCommand("SELECT COUNT(*) FROM {{push_tokens}}").MustInt(); n != 1 {
 		t.Fatalf("мёртвый токен не удалён: %d", n)
+	}
+
+	// ---- «Кто был»: событие закончилось → в «Вы были недавно» и пуш участникам, один раз ----
+	in2 := map[string]any{"title": "Квиз", "kind": "games", "place": "Бар", "startsAt": time.Now().Add(time.Hour).Format(time.RFC3339), "hours": 2}
+	anna.do("POST", "/api/v1/meetups", in2, &created)
+	pid := created.Meetup.Id
+	boris.do("POST", "/api/v1/meetups/"+itoa(pid)+"/join", nil, &created)
+	now := time.Now().UTC()
+	app.Db.CreateCommand("UPDATE {{meetups}} SET starts_at = :s, ends_at = :e WHERE id = :id",
+		db.P{":s": now.Add(-3 * time.Hour), ":e": now.Add(-time.Hour), ":id": pid}).MustExecute()
+	var plist struct {
+		Meetups []struct{ Id int64 } `json:"meetups"`
+		Past    []struct {
+			Id     int64 `json:"id"`
+			ToLike int   `json:"toLike"`
+		} `json:"past"`
+	}
+	boris.do("GET", "/api/v1/meetups?days=30", nil, &plist)
+	if len(plist.Past) != 1 || plist.Past[0].Id != pid || plist.Past[0].ToLike != 1 { // Борис Анне ещё не отвечал
+		t.Fatalf("Вы были недавно (Борис): %+v", plist)
+	}
+	anna.do("GET", "/api/v1/meetups?days=30", nil, &plist)
+	if len(plist.Past) != 1 || plist.Past[0].ToLike != 0 { // Анна уже поставила Борису симпатию выше
+		t.Fatalf("Вы были недавно (Анна): %+v", plist)
+	}
+	for _, m := range plist.Meetups {
+		if m.Id == pid {
+			t.Fatalf("прошедшее событие в афише")
+		}
+	}
+	if n := meetups.After(now); n != 1 {
+		t.Fatalf("пуш «Кто был»: событий %d", n)
+	}
+	if n := meetups.After(now); n != 0 {
+		t.Fatalf("пуш «Кто был» второй раз: %d", n)
+	}
+	// пуш уходит обоим (Offline в горутине) - крутим очередь, пока Борису не придёт
+	for i := 0; i < 50; i++ {
+		app.Queue.RunOnce(context.Background(), "", 10)
+		mu.Lock()
+		n := len(got)
+		mu.Unlock()
+		if n > 0 {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(got) != 1 || got[0][0].Title != "Кто был на событии" || got[0][0].Data["url"] != "/meetup/"+itoa(pid) || !strings.Contains(got[0][0].Body, "Квиз") {
+		t.Fatalf("пуш «Кто был»: %+v", got)
 	}
 	_ = queue.P{}
 }
