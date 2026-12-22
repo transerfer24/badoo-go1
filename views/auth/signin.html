@@ -4,7 +4,7 @@
 
   {{if eq .step "email"}}
   <h1>Вход и регистрация</h1>
-  <p class="muted">Введите почту — если аккаунта ещё нет, мы его создадим.{{if .neuronet}} Аккаунт общий с Neuronet.{{end}}</p>
+  <p class="muted">Введите почту - если аккаунта ещё нет, мы его создадим.</p>
   <form method="post" action="/login/email" class="stack">{{.Csrf}}
     <label class="field"><span>Электронная почта</span>
       <input type="email" name="email" value="{{index .form "email"}}" required autocomplete="email" maxlength="200" autofocus>
